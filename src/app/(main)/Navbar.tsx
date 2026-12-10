@@ -47,9 +47,15 @@ export default async function Navbar() {
                             </>
                         )
                 }
-                <Link href={`/${data?.username}`}>
-                    <AvatarWithOnline imageUrl={data?.pfpUrl} size="2.5"/>
-                </Link>
+
+                {
+                    data?.loggedIn == undefined || !(data?.loggedIn)
+                        ? null
+                        : 
+                        <Link href={`/${data?.username}`}>
+                            <AvatarWithOnline imageUrl={data?.pfpUrl} size="2.5"/>
+                        </Link>
+                }
             </div>
         </header>
     );
