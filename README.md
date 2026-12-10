@@ -68,7 +68,7 @@ As for the database, NUSphere uses a PostgreSQL relational database as typically
 
 ### Git Branching Strategy
 ![Git Branching Strategy](./diagrams/Git%20Branching%20Strategy.png)
-NUSphere follows a `Feature Branching Strategy`, where each new feature or bug fix is developed in a separate branch. This allows multiple team members to work independently without affecting the stability of the main branch. Once a feature is completed and tested, it is merged back into main through a pull request. This exact pattern depicted in the diagram is implemented in both the frontend and the backend repository.
+NUSphere follows a `Feature Branching Strategy`, where each new feature or bug fix is developed in a separate branch. This allows multiple team members to work independently without affecting the stability of the main branch. Once a feature is completed and tested, it is merged back into main through a pull request. This exact pattern depicted in the diagram is implemented in both the frontend and the backend repository
 
 ## Mockup
 ### Home Page

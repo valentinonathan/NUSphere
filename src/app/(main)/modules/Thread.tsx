@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { fetchBackendClient } from "@/utils/fetch-backend-client";
 import { BiComment } from "react-icons/bi";
 import Link from "next/link";
+import ErrorModal from "@/components/modals/ErrorModal";
 
 type thread = {
     id: number,
@@ -61,6 +62,8 @@ export default function Thread({thread}: {thread: thread}) {
     const [upvote, setUpvote] = useState(thread?.upvote);
     const [downvote, setDownvote] = useState(thread?.downvote);
     const [downvoteButton, setDownvoteButton] = useState(thread?.has_downvoted);
+    const [loggedIn, setLoggedIn] = useState(true);
+    const [closeModal, setCloseModal] = useState(false);
     
     async function handleReplyButton() {
         const replies = await fetchBackendClient<reply[]>(`/modules/${thread?.module_title}/threads/${thread?.id}/replies`, "GET");
@@ -83,6 +86,11 @@ export default function Thread({thread}: {thread: thread}) {
                 setReplyButton(true);
             }
         }
+
+        if (result?.message == "Not authenticated (no token)") {
+            setLoggedIn(l => false);
+            setCloseModal(false);
+        }
     }
 
     function handleTextbox() {
@@ -104,6 +112,10 @@ export default function Thread({thread}: {thread: thread}) {
                 setUpvoteButton(true);
                 setUpvote(u => u + 1);
             }
+            if (result?.message == "Not authenticated (no token)") {
+                setLoggedIn(l => false);
+                setCloseModal(false);
+            }
         } else {
             if (downvoteButton) {
                 setDownvoteButton(false);
@@ -111,6 +123,10 @@ export default function Thread({thread}: {thread: thread}) {
                 setUpvote(u => u + 1);
                 setDownvote(d => d - 1);
                 const first = await fetchBackendClient<result>(`/modules/${thread?.module_title}/threads/${thread?.id}/downvote`, "DELETE");
+                if (first?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (first?.message === undefined || first?.message != "Delete downvote successful") {
                     setDownvoteButton(true);
                     setUpvoteButton(false);
@@ -119,6 +135,10 @@ export default function Thread({thread}: {thread: thread}) {
                     return;
                 }
                 const second = await fetchBackendClient<result>(`/modules/${thread?.module_title}/threads/${thread?.id}/upvote`, "POST");
+                if (second?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (second?.message === undefined || second?.message != "Upvote successful") {
                     setDownvoteButton(true);
                     setUpvoteButton(false);
@@ -134,6 +154,10 @@ export default function Thread({thread}: {thread: thread}) {
                     setUpvoteButton(false);
                     setUpvote(u => u - 1);
                 }
+                if (result?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
             }
         }
     }
@@ -148,6 +172,10 @@ export default function Thread({thread}: {thread: thread}) {
                 setDownvoteButton(true);
                 setDownvote(d => d + 1);
             }
+            if (result?.message == "Not authenticated (no token)") {
+                setLoggedIn(l => false);
+                setCloseModal(false);
+            }
         } else {
             if (upvoteButton) {
                 setUpvoteButton(false);
@@ -155,6 +183,10 @@ export default function Thread({thread}: {thread: thread}) {
                 setDownvote(d => d + 1);
                 setUpvote(u => u - 1);
                 const first = await fetchBackendClient<result>(`/modules/${thread?.module_title}/threads/${thread?.id}/upvote`, "DELETE");
+                if (first?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (first?.message === undefined || first?.message != "Delete upvote successful") {
                     setUpvoteButton(true);
                     setDownvoteButton(false);
@@ -163,6 +195,10 @@ export default function Thread({thread}: {thread: thread}) {
                     return;
                 }
                 const second = await fetchBackendClient<result>(`/modules/${thread?.module_title}/threads/${thread?.id}/downvote`, "POST");
+                if (second?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (second?.message === undefined || second?.message != "Downvote successful") {
                     setUpvoteButton(true);
                     setDownvoteButton(false);
@@ -178,11 +214,21 @@ export default function Thread({thread}: {thread: thread}) {
                     setDownvoteButton(false);
                     setDownvote(d => d - 1);
                 }
+                if (result?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
             }
         }
     }
 
     return (
+        <>
+        {
+            !loggedIn && !closeModal
+                ? <ErrorModal message="You are not logged in!" onClose={() => {setCloseModal(true)}} />
+                : null
+        }
         <div className="w-200 h-auto p-4 flex flex-col gap-2 shadow-md rounded-md bg-gradient-to-r from-primary/50 from-0% via-secondary/50 via-110% to-secondary/50 to-100%">
             <div className="w-full h-auto flex flex-col gap-2">
                 <Link href={`/${thread?.username}`}>
@@ -262,5 +308,6 @@ export default function Thread({thread}: {thread: thread}) {
                     : null
             }
         </div>
+        </>
     );
 }

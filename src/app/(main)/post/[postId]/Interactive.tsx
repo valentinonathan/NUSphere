@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/utils/valueConverter";
 import { fetchBackendClient } from "@/utils/fetch-backend-client";
 import AvatarWithOnline from "@/components/avatarWithOnline"
+import ErrorModal from "@/components/modals/ErrorModal";
 
 type commentData = {
     id: number,
@@ -24,6 +25,8 @@ export default function Interactive({imageUrl, likesCount, commentsCount, postId
     const [likeColor, setLikeColor] = useState(hasLiked ? "red" : "white");
     const [comments, setComments] = useState(commentsCount);
     const [commentsDataState, setCommentsDataState] = useState<commentData[]>(commentsData);
+    const [loggedIn, setLoggedIn] = useState(true);
+    const [closeModal, setCloseModal] = useState(false);    
 
     const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -36,6 +39,11 @@ export default function Interactive({imageUrl, likesCount, commentsCount, postId
             if (data?.message != "Post successfully liked") {
                 setLikeColor("white");
                 setLikes(l => l - 1);
+            }
+
+            if (data?.message == "Not authenticated (no token)") {
+                setLoggedIn(l => false);
+                setCloseModal(false);
             }
         } else {
             setLikeColor("white");
@@ -85,10 +93,20 @@ export default function Interactive({imageUrl, likesCount, commentsCount, postId
             setCommentsDataState(c => [...c, commentState]);
             setComments(c => c + 1);
         }
+
+        if (postCommentData?.message == "Not authenticated (no token)") {
+            setLoggedIn(l => false);
+            setCloseModal(false);
+        }
     }
 
     return (
         <>
+        {
+            !loggedIn && !closeModal
+                ? <ErrorModal message="You are not logged in!" onClose={() => {setCloseModal(true)}} />
+                : null
+        }
         <div className="flex-1 flex flex-col gap-2 max-h-107 overflow-y-auto p-2 bg-black/10 no-scrollbar">
             {
                 caption != null 

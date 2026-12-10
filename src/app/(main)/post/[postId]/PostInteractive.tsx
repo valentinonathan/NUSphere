@@ -8,12 +8,15 @@ import { useState } from "react";
 import { fetchBackendClient } from "@/utils/fetch-backend-client";
 import { formatNumber } from "@/utils/valueConverter";
 import Link from "next/link";
+import ErrorModal from "@/components/modals/ErrorModal";
 
 export default function PostInteractive({likesCount, commentsCount, postId, hasLiked, firstName, lastName, caption}: 
     {likesCount: number, commentsCount: number, postId: number, hasLiked: boolean, firstName: string, lastName:string, caption: string}) {
     const [likes, setLikes] = useState(likesCount);
     const [likeColor, setLikeColor] = useState(hasLiked ? "red" : "white");
     const [comments, setComments] = useState(commentsCount);
+    const [loggedIn, setLoggedIn] = useState(true);
+    const [closeModal, setCloseModal] = useState(false);
 
     async function handleLike() {
         if (likeColor == "white") {
@@ -24,6 +27,11 @@ export default function PostInteractive({likesCount, commentsCount, postId, hasL
             if (data?.message != "Post successfully liked") {
                 setLikeColor("white");
                 setLikes(l => l - 1);
+            }
+
+            if (data?.message == "Not authenticated (no token)") {
+                setLoggedIn(l => false);
+                setCloseModal(false);
             }
         } else {
             setLikeColor("white");
@@ -39,6 +47,11 @@ export default function PostInteractive({likesCount, commentsCount, postId, hasL
 
     return (
         <>
+        {
+            !loggedIn && !closeModal
+                ? <ErrorModal message="You are not logged in!" onClose={() => {setCloseModal(true)}} />
+                : null
+        }
         <div className="px-2 min-w-full flex max-h-max">
             <div className="flex gap-2 justify-start items-center min-w-18 max-w-18">
                 <FaHeart onClick={handleLike} className="text-[165%] hover:cursor-pointer" style={{"color": likeColor}}/>
