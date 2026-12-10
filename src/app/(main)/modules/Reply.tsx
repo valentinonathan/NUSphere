@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { BiComment } from "react-icons/bi";
 import { fetchBackendClient } from "@/utils/fetch-backend-client";
+import ErrorModal from "@/components/modals/ErrorModal";
 
 type reply = {
     id: number,
@@ -37,6 +38,8 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
     const [upvote, setUpvote] = useState(reply?.upvote);
     const [downvote, setDownvote] = useState(reply?.downvote);
     const [downvoteButton, setDownvoteButton] = useState(reply?.has_downvoted);
+    const [loggedIn, setLoggedIn] = useState(true);
+    const [closeModal, setCloseModal] = useState(false);
 
     async function handlePostReply() {
         type result = {message: string, reply: reply};
@@ -48,6 +51,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
             newReplies.push(result.reply);
             console.log(result.reply);
             setIsTextbox(false);
+        }
+        if (result?.message == "Not authenticated (no token)") {
+            setLoggedIn(l => false);
+            setCloseModal(false);
         }
     }
 
@@ -70,6 +77,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                 setUpvoteButton(true);
                 setUpvote(u => u + 1);
             }
+            if (result?.message == "Not authenticated (no token)") {
+                setLoggedIn(l => false);
+                setCloseModal(false);
+            }
         } else {
             if (downvoteButton) {
                 setDownvoteButton(false);
@@ -77,6 +88,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                 setUpvote(u => u + 1);
                 setDownvote(d => d - 1);
                 const first = await fetchBackendClient<result>(`/modules/${moduleCode}/threads/${reply?.thread_id}/replies/${reply?.id}/downvote`, "DELETE");
+                if (first?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (first?.message === undefined || first?.message != "Delete downvote successful") {
                     setDownvoteButton(true);
                     setUpvoteButton(false);
@@ -85,6 +100,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                     return;
                 }
                 const second = await fetchBackendClient<result>(`/modules/${moduleCode}/threads/${reply?.thread_id}/replies/${reply?.id}/upvote`, "POST");
+                if (second?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (second?.message === undefined || second?.message != "Upvote successful") {
                     setDownvoteButton(true);
                     setUpvoteButton(false);
@@ -100,6 +119,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                     setUpvoteButton(false);
                     setUpvote(u => u - 1);
                 }
+                if (result?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
             }
         }
     }
@@ -114,6 +137,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                 setDownvoteButton(true);
                 setDownvote(d => d + 1);
             }
+            if (result?.message == "Not authenticated (no token)") {
+                setLoggedIn(l => false);
+                setCloseModal(false);
+            }
         } else {
             if (upvoteButton) {
                 setUpvoteButton(false);
@@ -121,6 +148,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                 setDownvote(d => d + 1);
                 setUpvote(u => u - 1);
                 const first = await fetchBackendClient<result>(`/modules/${moduleCode}/threads/${reply?.thread_id}/replies/${reply?.id}/upvote`, "DELETE");
+                if (first?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (first?.message === undefined || first?.message != "Delete upvote successful") {
                     setUpvoteButton(true);
                     setDownvoteButton(false);
@@ -129,6 +160,10 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                     return;
                 }
                 const second = await fetchBackendClient<result>(`/modules/${moduleCode}/threads/${reply?.thread_id}/replies/${reply?.id}/downvote`, "POST");
+                if (second?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
                 if (second?.message === undefined || second?.message != "Downvote successful") {
                     setUpvoteButton(true);
                     setDownvoteButton(false);
@@ -144,11 +179,21 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                     setDownvoteButton(false);
                     setDownvote(d => d - 1);
                 }
+                if (result?.message == "Not authenticated (no token)") {
+                    setLoggedIn(l => false);
+                    setCloseModal(false);
+                }
             }
         }
     }
 
     return (
+        <>
+        {
+            !loggedIn && !closeModal
+                ? <ErrorModal message="You are not logged in!" onClose={() => {setCloseModal(true)}} />
+                : null
+        }
         <div className="flex w-full h-auto gap-2">
             <div className="w-max h-auto flex flex-col">
                 <Link href={`/${reply?.username}`}>
@@ -216,5 +261,6 @@ export default function Reply({reply, moduleCode}: {reply: reply, moduleCode: st
                 </div>
             </div>
         </div>
+        </>
     );
 }
